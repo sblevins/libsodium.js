@@ -24,19 +24,23 @@ WORK_DIR="$(mktemp -d)"
 cp -R "$SOURCE_DIR" "$WORK_DIR/libsodium"
 cd "$WORK_DIR/libsodium"
 
-export CPPFLAGS="-DFAVOR_PERFORMANCE -s FORCE_FILESYSTEM=1"
+export CPPFLAGS="-DFAVOR_PERFORMANCE"
 export LDFLAGS="-s ALLOW_MEMORY_GROWTH=1"
 emconfigure ./configure --enable-minimal --disable-shared \
   --without-pthreads --disable-ssp --disable-asm --disable-pie
 emmake make -j2
 
 cd test/default
+# Each program compares its output with /test-data/<name>.exp.
+# With this Emscripten, libsodium's pre.js.inc runs too early to mount that folder, so the files are built in.
+mkdir "$WORK_DIR/expected"
+cp ./*.exp "$WORK_DIR/expected/"
 programs=""
 for name in $TESTS; do
   programs="$programs $name.js"
 done
 # shellcheck disable=SC2086
-emmake make -j2 $programs
+emmake make -j2 LDFLAGS="$LDFLAGS --embed-file $WORK_DIR/expected@/test-data" $programs
 
 for name in $TESTS; do
   if ! node "$name.js"; then
