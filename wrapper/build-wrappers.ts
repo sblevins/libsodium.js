@@ -147,9 +147,7 @@ class WrapperBuilder {
 			if (symbol.return !== undefined) {
 				for (const assert of symbol.assert_retval) {
 					lines.push(`if ((${target}) ${assert.condition}) {`);
-					lines.push(`\tvar ret = ${symbol.return};`);
-					lines.push("\t_free_all(address_pool);");
-					lines.push("\treturn ret;");
+					lines.push(...this.indent(this.returnAndFreePool(symbol.return), 1));
 					lines.push("}");
 					lines.push(
 						`_free_and_throw_error(address_pool, "${assert.or_else_throw}");`,
@@ -162,14 +160,12 @@ class WrapperBuilder {
 						`\t_free_and_throw_error(address_pool, "${assert.or_else_throw}");`,
 					);
 					lines.push("}");
-					lines.push("_free_all(address_pool);");
+					lines.push("_free_pool(address_pool);");
 				}
 			}
 		} else if (symbol.return !== undefined) {
 			lines.push(this.ensureSemicolon(symbol.target!));
-			lines.push(`var ret = (${symbol.return});`);
-			lines.push("_free_all(address_pool);");
-			lines.push("return ret;");
+			lines.push(...this.returnAndFreePool(symbol.return));
 		} else {
 			lines.push(this.ensureSemicolon(symbol.target!));
 		}
@@ -216,6 +212,17 @@ class WrapperBuilder {
 			.join(values.exports)
 			.split("/*{{libsodium}}*/")
 			.join(values.libsodium);
+	}
+
+	// Copying the result out can throw, and the pool still has to be wiped then.
+	private returnAndFreePool(expression: string): string[] {
+		return [
+			"try {",
+			`  return (${expression});`,
+			"} finally {",
+			"  _free_pool(address_pool);",
+			"}",
+		];
 	}
 
 	private indent(lines: string[], count: number): string[] {

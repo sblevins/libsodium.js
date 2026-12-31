@@ -53,9 +53,9 @@ function _bytes_from_hex(hex) {
   });
 }
 
-function AllocatedBuf(length) {
+function AllocatedBuf(length, pool) {
   this.length = length;
-  this.address = _malloc(length);
+  this.address = _malloc(length, pool);
 }
 
 AllocatedBuf.prototype.to_Uint8Array = function () {
@@ -66,15 +66,22 @@ AllocatedBuf.prototype.to_Uint8Array = function () {
   return result;
 };
 
-function _to_allocated_buf_address(bytes) {
-  var address = _malloc(bytes.length);
-  libsodium.HEAPU8.set(bytes, address);
-  return address;
+function _malloc_pool_buf(pool, size) {
+  var buf = new AllocatedBuf(size, pool);
+  pool.push(buf);
+  return buf;
 }
 
-function _malloc(length) {
+function _to_allocated_buf_address(pool, bytes) {
+  var buf = _malloc_pool_buf(pool, bytes.length);
+  libsodium.HEAPU8.set(bytes, buf.address);
+  return buf.address;
+}
+
+function _malloc(length, pool) {
   var result = libsodium._malloc(length);
   if (result === 0) {
+    _free_pool(pool);
     throw {
       message: "_malloc() failed",
       length: length
@@ -83,25 +90,21 @@ function _malloc(length) {
   return result;
 }
 
-function _free(address) {
-  libsodium._free(address);
-}
-
-function _free_all(addresses) {
-  if (addresses) {
-    for (var i = 0; i < addresses.length; i++) {
-      _free(addresses[i]);
-    }
+function _free_pool(pool) {
+  for (var i = 0; i < pool.length; i++) {
+    var buf = pool[i];
+    libsodium.HEAPU8.fill(0, buf.address, buf.address + buf.length);
+    libsodium._free(buf.address);
   }
 }
 
 function _free_and_throw_error(address_pool, err) {
-  _free_all(address_pool);
+  _free_pool(address_pool);
   throw new Error(err);
 }
 
 function _free_and_throw_type_error(address_pool, err) {
-  _free_all(address_pool);
+  _free_pool(address_pool);
   throw new TypeError(err);
 }
 
