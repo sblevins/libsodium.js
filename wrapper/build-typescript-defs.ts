@@ -48,30 +48,24 @@ class TypeScriptDefBuilder {
 		const lines: string[] = [];
 
 		lines.push("/**");
-		for (const input of symbol.inputs ?? []) {
+		for (const input of symbol.inputs) {
 			const size = SIZES[input.length ?? ""];
 			const sizeNote = size === undefined ? "" : ` (${size} bytes)`;
 			lines.push(` * @param ${input.name}${sizeNote}`);
 		}
-		for (const output of symbol.outputs ?? []) {
+		for (const output of symbol.outputs) {
 			lines.push(` * @returns ${output.name}`);
 		}
-		for (const assert of symbol.assert_retval ?? []) {
-			lines.push(` * @throws Error "${assert.or_else_throw}"`);
-		}
+		lines.push(` * @throws Error "${symbol.assert_retval.or_else_throw}"`);
 		lines.push(" */");
 		return lines;
 	}
 
 	private buildMethodDeclaration(symbol: FunctionSymbol): string[] {
-		const params = (symbol.inputs ?? []).map(
+		const params = symbol.inputs.map(
 			(input) => `${input.name}: ${getTypeInfo(INPUT_TYPES, input.type).ts}`,
 		);
-		const outputs = symbol.outputs ?? [];
-		if (outputs.length !== 1) {
-			throw new Error(`${symbol.name} must have exactly one output`);
-		}
-		const returnType = getTypeInfo(OUTPUT_TYPES, outputs[0].type).ts;
+		const returnType = getTypeInfo(OUTPUT_TYPES, symbol.outputs[0].type).ts;
 		return [
 			...this.buildJsDoc(symbol),
 			`${symbol.name}(${params.join(", ")}): ${returnType};`,

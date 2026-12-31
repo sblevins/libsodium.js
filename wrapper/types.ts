@@ -3,15 +3,12 @@ export interface SymbolInput {
 	type: string;
 	length?: string;
 	min_length?: string;
-	size?: string;
 }
 
 export interface SymbolOutput {
 	name: string;
 	type: string;
-	length?: string;
-	min_length?: string;
-	size?: string;
+	length: string;
 }
 
 export interface AssertRetval {
@@ -22,11 +19,11 @@ export interface AssertRetval {
 export interface FunctionSymbol {
 	name: string;
 	type: "function";
-	inputs?: SymbolInput[];
-	outputs?: SymbolOutput[];
-	target?: string;
-	return?: string;
-	assert_retval?: AssertRetval[];
+	inputs: SymbolInput[];
+	outputs: [SymbolOutput];
+	target: string;
+	return: string;
+	assert_retval: AssertRetval;
 }
 
 export function isFunctionSymbol(symbol: {

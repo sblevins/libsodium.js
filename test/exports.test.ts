@@ -1,5 +1,4 @@
 import { expect, test } from "bun:test";
-import fs from "node:fs";
 
 import createLibsodium from "../dist/modules-esm/libsodium.mjs";
 import * as wrapper from "../dist/modules-esm/libsodium-wrappers.mjs";

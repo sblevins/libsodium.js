@@ -63,8 +63,7 @@ class WrapperBuilder {
 	}
 
 	private buildSymbolFunction(symbol: FunctionSymbol): void {
-		const inputs = symbol.inputs ?? [];
-		const outputs = symbol.outputs ?? [];
+		const { inputs, outputs } = symbol;
 		const params = inputs.map((p) => p.name);
 
 		const lines: string[] = [];
@@ -128,49 +127,20 @@ class WrapperBuilder {
 		if (variable.length !== undefined) {
 			result = result.split("{var_length}").join(variable.length);
 		}
-		if (variable.min_length !== undefined) {
+		if ("min_length" in variable && variable.min_length !== undefined) {
 			result = result.split("{var_min_length}").join(variable.min_length);
 		}
 		return result;
 	}
 
 	private buildReturnLogic(symbol: FunctionSymbol): string[] {
-		const lines: string[] = [];
-
-		if (symbol.assert_retval !== undefined) {
-			let target = symbol.target!;
-			if (symbol.assert_retval.length > 1) {
-				lines.push(`var _ret = ${target};`);
-				target = "_ret";
-			}
-
-			if (symbol.return !== undefined) {
-				for (const assert of symbol.assert_retval) {
-					lines.push(`if ((${target}) ${assert.condition}) {`);
-					lines.push(...this.indent(this.returnAndFreePool(symbol.return), 1));
-					lines.push("}");
-					lines.push(
-						`_free_and_throw_error(address_pool, "${assert.or_else_throw}");`,
-					);
-				}
-			} else {
-				for (const assert of symbol.assert_retval) {
-					lines.push(`if (!((${target}) ${assert.condition})) {`);
-					lines.push(
-						`\t_free_and_throw_error(address_pool, "${assert.or_else_throw}");`,
-					);
-					lines.push("}");
-					lines.push("_free_pool(address_pool);");
-				}
-			}
-		} else if (symbol.return !== undefined) {
-			lines.push(this.ensureSemicolon(symbol.target!));
-			lines.push(...this.returnAndFreePool(symbol.return));
-		} else {
-			lines.push(this.ensureSemicolon(symbol.target!));
-		}
-
-		return lines;
+		const { condition, or_else_throw } = symbol.assert_retval;
+		return [
+			`if ((${symbol.target}) ${condition}) {`,
+			...this.indent(this.returnAndFreePool(symbol.return), 1),
+			"}",
+			`_free_and_throw_error(address_pool, "${or_else_throw}");`,
+		];
 	}
 
 	private buildFunctionExports(symbols: FunctionSymbol[]): void {
@@ -228,10 +198,6 @@ class WrapperBuilder {
 	private indent(lines: string[], count: number): string[] {
 		const prefix = "  ".repeat(count);
 		return lines.map((line) => (line === "" ? "" : prefix + line));
-	}
-
-	private ensureSemicolon(s: string): string {
-		return s.endsWith(";") ? s : `${s};`;
 	}
 }
 
