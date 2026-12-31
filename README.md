@@ -1,281 +1,127 @@
-# libsodium.js
+# libsodium.js, sealed box only (stripped fork)
 
-## Overview
+A fork of `libsodium-wrappers` that keeps only libsodium's sealed box: `crypto_box_seal` and `crypto_box_seal_open`.
+A sealed box encrypts a message to someone's public key, so that only the holder of the private key can read it, and does not say who sent it.
 
-The [sodium](https://github.com/jedisct1/libsodium) crypto library
-compiled to WebAssembly and pure JavaScript using
-[Emscripten](https://github.com/emscripten-core/emscripten), with
-automatically generated wrappers to make it easy to use in web
-applications.
+It exists so that a Node.js program that only seals and opens messages does not have to install, ship and trust 156 other functions.
+It only ever removes upstream code, or takes upstream's own later fixes; it adds no feature.
 
-The standard version weighs about 290 KB and the sumo version about 375 KB
-(minified, gzipped, includes pure JS + WebAssembly versions). Both can run in
-a web browser as well as server-side.
+- Upstream package: `libsodium-wrappers` 0.8.4 (with `libsodium` 0.8.4) on npm.
+- Upstream repository: https://github.com/jedisct1/libsodium.js (this repository is a GitHub fork of it, with its full history).
+- Base: the upstream tag `0.8.4`, commit `2830fcf2ce8cefd3fdc7e1efc9fc1cee1d2d95b7`.
+- C library: the `libsodium` submodule at `33cc75ab1565d9dcbe808354191bd572ad6b64d0`, unchanged from that tag.
+- Branches: `sealed-box` holds this fork, and `master` is an untouched copy of upstream.
 
-### Compatibility
+## Use
 
-Supported browsers/JS engines:
+Each release is a commit that includes the built files, so installing it runs no build and no install script.
+Tags read `<upstream version>-sblevins.<n>`, for example `0.8.4-sblevins.1`.
+Pin the full commit hash, never the tag, because a tag can be moved:
 
-* Chrome >= 16
-* Edge >= 0.11
-* Firefox >= 21
-* Mobile Safari on iOS >= 8.0 (older versions produce incorrect results)
-* NodeJS
-* Bun
-* Opera >= 15
-* Safari >= 6 (older versions produce incorrect results)
-
-This is comparable to the WebCrypto API, which is compatible with a
-similar number of browsers.
-
-Signatures and other Edwards25519-based operations are compatible with
-[WasmCrypto](https://github.com/jedisct1/wasm-crypto).
-
-## Installation
-
-The [dist](https://github.com/jedisct1/libsodium.js/tree/master/dist)
-directory contains pre-built scripts. Copy the files from one of its
-subdirectories to your application:
-
-- [browsers](https://github.com/jedisct1/libsodium.js/tree/master/dist/browsers)
-includes a single-file script that can be included in web pages.
-It contains code for commonly used functions.
-- [browsers-sumo](https://github.com/jedisct1/libsodium.js/tree/master/dist/browsers-sumo)
-is a superset of the previous script, that contains all functions,
-including rarely used ones and undocumented ones.
-- [modules](https://github.com/jedisct1/libsodium.js/tree/master/dist/modules)
-includes commonly used functions, and is designed to be loaded as a CommonJS module.
-`libsodium-wrappers` is the module your application should load, which
-will in turn automatically load `libsodium` as a dependency.
-- [modules-sumo](https://github.com/jedisct1/libsodium.js/tree/master/dist/modules-sumo)
-contains sumo variants of the previous modules.
-- [modules-esm](https://github.com/jedisct1/libsodium.js/tree/master/dist/modules-esm)
-contains ESM (ES modules) versions with `.mjs` extensions.
-- [modules-sumo-esm](https://github.com/jedisct1/libsodium.js/tree/master/dist/modules-sumo-esm)
-contains sumo ESM variants.
-
-The modules are also available on npm:
-- [libsodium-wrappers](https://www.npmjs.com/package/libsodium-wrappers)
-- [libsodium-wrappers-sumo](https://www.npmjs.com/package/libsodium-wrappers-sumo)
-
-### Usage (as a module)
-
-Load the `libsodium-wrappers` module. The returned object contains a `.ready`
-property: a promise that must be resolved before the sodium functions
-can be used.
-
-Example:
+```json
+"libsodium-wrappers": "github:sblevins/libsodium.js#<full commit sha>"
+```
 
 ```js
-import sodium from 'libsodium-wrappers';
+import sodium from "libsodium-wrappers";
 
 await sodium.ready;
-
-let key = sodium.crypto_secretstream_xchacha20poly1305_keygen();
-
-let { state: state_out, header } =
-  sodium.crypto_secretstream_xchacha20poly1305_init_push(key);
-let c1 = sodium.crypto_secretstream_xchacha20poly1305_push(state_out,
-  sodium.from_string('message 1'), null,
-  sodium.crypto_secretstream_xchacha20poly1305_TAG_MESSAGE);
-let c2 = sodium.crypto_secretstream_xchacha20poly1305_push(state_out,
-  sodium.from_string('message 2'), null,
-  sodium.crypto_secretstream_xchacha20poly1305_TAG_FINAL);
-
-let state_in = sodium.crypto_secretstream_xchacha20poly1305_init_pull(header, key);
-let r1 = sodium.crypto_secretstream_xchacha20poly1305_pull(state_in, c1);
-let { message: m1_bytes, tag: tag1 } = r1;
-let m1 = sodium.to_string(m1_bytes);
-let r2 = sodium.crypto_secretstream_xchacha20poly1305_pull(state_in, c2);
-let { message: m2_bytes, tag: tag2 } = r2;
-let m2 = sodium.to_string(m2_bytes);
-
-console.log(m1);
-console.log(m2);
+const sealed = sodium.crypto_box_seal(message, publicKey);
+const opened = sodium.crypto_box_seal_open(sealed, publicKey, privateKey);
 ```
 
-**Named exports:** The ESM modules also provide named exports for helper functions:
+Every argument and result is a `Uint8Array`.
+Keys are 32-byte X25519 keys, and a sealed box is 48 bytes longer than its message.
+A changed box, a wrong key pair or an argument of the wrong type or length throws an error.
+It needs an engine with `globalThis.crypto`, such as Node.js 19 or later.
 
-```js
-import { ready, from_hex, to_hex, from_string, to_string } from 'libsodium-wrappers';
+## What is kept
 
-await ready;
-const bytes = from_hex('deadbeef');
-console.log(to_hex(bytes));
+- The two functions and `ready`, with upstream's names, arguments and error messages, as one ES module with TypeScript types in `dist/modules-esm`.
+- Six functions exported from the WebAssembly: `crypto_box_seal`, `crypto_box_seal_open`, `malloc`, `free`, `sodium_init` and `randombytes_buf`.
+  libsodium calls `randombytes_buf` itself to make each box's one-time key; the wrapper does not.
+- Upstream's wrapper generator, cut to what these two functions use.
+- Upstream's wrapper test for the sealed box, and libsodium's own C tests for the sealed box and every part it is built from.
+
+## What was removed, and why
+
+| Removed | Why |
+| --- | --- |
+| The other 156 functions, every constant, and the helpers for hex, base64, strings and padding | Unused code still has to be audited, and is a place to hide a change |
+| The sumo build, and in C everything `--enable-minimal` leaves out | None of it is part of a sealed box |
+| The CommonJS and browser builds, and the asm.js fallback | The one format needed is an ES module, in engines that all have WebAssembly |
+| String inputs and the `outputFormat` argument | Bytes in and bytes out needs no conversion code |
+| The generated API documents, benchmarks, browser tests and upstream's release scripts | They describe or test removed code |
+
+Three things had to change because of the removals:
+
+- The self-test that runs at load used a removed function. It now opens a fixed box that upstream 0.8.4 sealed.
+- The key and box sizes are written in the wrapper instead of being asked from the WebAssembly, which saves three exports.
+- The types declare the two functions only on the default export, which is where they are when the code runs.
+
+## Size
+
+| | Upstream 0.8.4 | This fork |
+| --- | --- | --- |
+| Exported WebAssembly functions | 297 | 6 |
+| Compiled functions in the WebAssembly | 320 | 41 |
+| WebAssembly | 221,811 bytes | 67,652 bytes |
+| JavaScript files loaded | 434 KB | 97 KB |
+
+## Build and check
+
+The build needs Docker, make, git and bun 1.4.5 on Linux x64.
+Emscripten runs inside a container image pinned by digest, without network access, and terser is pinned in `package.json` and `bun.lock`.
+[docs/reference/dependencies.md](docs/reference/dependencies.md) records the audit of these tools.
+
+```sh
+git submodule update --init
+make            # rebuild dist
+make test       # the wrapper's tests, on the files in dist
+make test-node  # the same files in Node.js
+make test-core  # libsodium's own C tests
+make verify     # build the commit twice, and compare both builds with each other and with dist
 ```
 
-**Note:** Cryptographic functions (like `crypto_secretbox_easy`) and constants (like `crypto_secretbox_KEYBYTES`) are dynamically added to the module at runtime after `ready` resolves. They cannot be imported as named exports and must be accessed via the default export:
+Commit the rebuilt `dist` with every source change.
+The build workflow runs all of the checks, so a `dist` that is not what the source builds fails.
 
-```js
-import sodium from 'libsodium-wrappers';
+## Upstream fixes made after 0.8.4
 
-await sodium.ready;
-// Now crypto functions and constants are available on the sodium object
-const key = sodium.crypto_secretbox_keygen();
-const nonce = sodium.randombytes_buf(sodium.crypto_secretbox_NONCEBYTES);
-```
+Upstream's `master` was read up to commit `5253f70`, for changes that reach the code kept here.
 
-### Usage (in a web browser, via a callback)
+Taken:
 
-The `sodium.js` file includes both the core libsodium functions, as
-well as the higher-level JavaScript wrappers. It can be loaded
-asynchronously.
+- `3a05071` and `2c90db7`: the wrapper zeroes the keys and messages it copied into the WebAssembly memory before freeing them, also after a failure.
 
-A `sodium` object should be defined in the global namespace, with the
-following property:
+Not taken, because each needs a newer libsodium or a wider build, and none fixes a known vulnerability in a sealed box:
 
-- `onload`: the function to call after the wrapper is initialized.
+- `e8f6411` and `1f54185`: wiping the stack as well, which needs one more exported function.
+- `8d27ecb`: 64-bit lengths as `BigInt`, which changes how the WebAssembly is called.
+- The C changes of libsodium 1.0.23. Those that reach a sealed box are extra barriers against compilers that undo constant-time code, wiping one more block after a refused box, and a corrected constant in `fe25519_reduce` (`0917257`).
+  The constant gives a wrong result only for values within about 128 of a multiple of the field's prime, which has a chance of about 1 in 2^247 for each operation.
 
-Example:
+They come with the next move to a newer upstream version.
 
-```html
-<script>
-    window.sodium = {
-        onload: function (sodium) {
-            let h = sodium.crypto_generichash(64, sodium.from_string('test'));
-            console.log(sodium.to_hex(h));
-        }
-    };
-</script>
-<script src="sodium.js" async></script>
-```
+## Taking an upstream change
 
-**Important:** If you inline the library directly into your HTML (rather than loading it from a separate file), make sure your page declares UTF-8 encoding:
+Watch the releases and advisories of `jedisct1/libsodium.js` and `jedisct1/libsodium`.
 
-```html
-<meta charset="utf-8">
-```
+For one fix:
 
-Without this, browsers may corrupt the embedded WebAssembly binary data during HTML parsing, leading to errors like "failed to match magic number" or "HEAPU8 is undefined". Also ensure your server sends the `charset=utf-8` header.
+1. `git fetch https://github.com/jedisct1/libsodium.js master`, and read the fix with `git show <commit>`.
+   For a fix in the C library, move the submodule to a libsodium commit that has it, and read `git diff <old> <new> -- src` inside `libsodium`, for the files a sealed box uses.
+2. On a branch from `sealed-box`, apply only the parts that touch kept files, and name the upstream commit in the commit message.
+3. Run `make`, then `make test test-node test-core`, commit the rebuilt `dist`, and run `make verify`.
+4. Update the list above, merge, tag the merge result `0.8.4-sblevins.<n+1>`, and move every consumer to its full commit hash.
 
-## Additional helpers
+For a new upstream version:
 
-* `from_base64()`, `to_base64()` with an optional second parameter
-whose value is one of: `base64_variants.ORIGINAL`, `base64_variants.ORIGINAL_NO_PADDING`,
-`base64_variants.URLSAFE` or `base64_variants.URLSAFE_NO_PADDING`. Default is `base64_variants.URLSAFE_NO_PADDING`.
-* `from_hex()`, `to_hex()`
-* `from_string()`, `to_string()`
-* `pad(<buffer>, <block size>)`, `unpad(<buffer>, <block size>)`
-* `memcmp()` (constant-time check for equality, returns `true` or `false`)
-* `compare()` (constant-time comparison. Values must have the same
-size. Returns `-1`, `0` or `1`)
-* `memzero()` (applies to `Uint8Array` objects)
-* `increment()` (increments an arbitrary-long number stored as a
-little-endian `Uint8Array` - typically to increment nonces)
-* `add()` (adds two arbitrary-long numbers stored as little-endian
-`Uint8Array` vectors)
-* `is_zero()` (constant-time, checks `Uint8Array` objects for all zeros)
-
-## API
-
-The API exposed by the wrappers is identical to the one of the C
-library, except that buffer lengths never need to be explicitly given.
-
-Binary input buffers should be `Uint8Array` objects. However, if a string
-is given instead, the wrappers will automatically convert the string
-to an array containing a UTF-8 representation of the string.
-
-Example:
-
-```javascript
-var key = sodium.randombytes_buf(sodium.crypto_shorthash_KEYBYTES),
-    hash1 = sodium.crypto_shorthash(new Uint8Array([1, 2, 3, 4]), key),
-    hash2 = sodium.crypto_shorthash('test', key);
-```
-
-If the output is a unique binary buffer, it is returned as a
-`Uint8Array` object.
-
-Example (secretbox):
-
-```javascript
-let key = sodium.from_hex('724b092810ec86d7e35c9d067702b31ef90bc43a7b598626749914d6a3e033ed');
-
-function encrypt_and_prepend_nonce(message) {
-    let nonce = sodium.randombytes_buf(sodium.crypto_secretbox_NONCEBYTES);
-    let ciphertext = sodium.crypto_secretbox_easy(message, nonce, key);
-    let result = new Uint8Array(nonce.length + ciphertext.length);
-    result.set(nonce);
-    result.set(ciphertext, nonce.length);
-    return result;
-}
-
-function decrypt_after_extracting_nonce(nonce_and_ciphertext) {
-    if (nonce_and_ciphertext.length < sodium.crypto_secretbox_NONCEBYTES + sodium.crypto_secretbox_MACBYTES) {
-        throw "Short message";
-    }
-    let nonce = nonce_and_ciphertext.slice(0, sodium.crypto_secretbox_NONCEBYTES),
-        ciphertext = nonce_and_ciphertext.slice(sodium.crypto_secretbox_NONCEBYTES);
-    return sodium.crypto_secretbox_open_easy(ciphertext, nonce, key);
-}
-```
-
-In addition, the `from_hex`, `to_hex`, `from_string`, and `to_string`
-functions are available to explicitly convert hexadecimal, and
-arbitrary string representations from/to `Uint8Array` objects.
-
-Functions returning more than one output buffer are returning them as
-an object. For example, the `sodium.crypto_box_keypair()` function
-returns the following object:
-```javascript
-{ publicKey: (Uint8Array), privateKey: (Uint8Array), keyType: 'x25519' }
-```
-
-This also applies to newer APIs such as:
-```javascript
-{ state: (StateAddress), header: (Uint8Array) }
-{ ciphertext: (Uint8Array), sharedSecret: (Uint8Array) }
-```
-for `crypto_secretstream_xchacha20poly1305_init_push()` and `crypto_kem_enc()`.
-
-### Standard vs Sumo version
-
-The standard version (in the `dist/browsers`, `dist/modules`, and
-`dist/modules-esm` directories) contains the high-level functions, and
-is the recommended one for most projects.
-
-Alternatively, the "sumo" version, available in the
-`dist/browsers-sumo`, `dist/modules-sumo`, and `dist/modules-sumo-esm`
-directories contains all the symbols from the original library. This includes undocumented,
-untested, deprecated, low-level and easy to misuse functions.
-
-The `crypto_pwhash_*` function set is only included in the sumo version.
-
-The sumo version is slightly larger than the standard version, reserves
-more memory, and should be used only if you really need the extra symbols
-it provides.
-
-### Compilation
-
-If you want to compile the files yourself, the following dependencies
-need to be installed on your system:
-
-* Emscripten
-* binaryen
-* git
-* bun
-* make
-
-Running `make` will install the dev dependencies if needed, build the
-standard and sumo distributions, regenerate API docs and TypeScript
-bindings, pack the generated outputs, and rebuild the browser test
-artifacts.
-
-### Benchmarks
-
-Run `make benchmark` to measure the performance of the cryptographic functions.
-You can also run specific benchmarks with `bun benchmark/index.ts --only <name>`
-(use `--list` to see available benchmarks).
-
-## Related projects
-
-* [react-native-libsodium](https://github.com/serenity-kit/react-native-libsodium): React Native bindings to Libsodium matching the libsodium-wrappers package API
-
-## Authors
-
-Built by Ahmad Ben Mrad, Frank Denis and Ryan Lester.
+1. Fetch its tag, and read `git diff 0.8.4 <version> -- wrapper test Makefile libsodium`.
+2. Merge the tag into a branch from `sealed-box`. Resolve every conflict on a removed file by removing it again, and strip whatever is new and unused.
+3. Continue from step 3 above, with the tag `<version>-sblevins.1` and the base at the top of this file updated.
+   When the new version was built with another Emscripten, audit that image and record it first.
 
 ## License
 
-This wrapper is distributed under the
-[ISC License](https://en.wikipedia.org/wiki/ISC_license).
+ISC, as upstream ([LICENSE](LICENSE)).
