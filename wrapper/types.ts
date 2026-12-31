@@ -26,24 +26,11 @@ export interface FunctionSymbol {
 	outputs?: SymbolOutput[];
 	target?: string;
 	return?: string;
-	noOutputFormat?: boolean;
 	assert_retval?: AssertRetval[];
 }
 
-export interface ConstantSymbol {
-	name: string;
-	type: "constant";
-}
-
-export type LibsodiumSymbol = FunctionSymbol | ConstantSymbol;
-
-export interface Constant {
-	name: string;
-	type: "uint" | "string";
-}
-
-export function isFunctionSymbol(
-	symbol: LibsodiumSymbol,
-): symbol is FunctionSymbol {
+export function isFunctionSymbol(symbol: {
+	type: string;
+}): symbol is FunctionSymbol {
 	return symbol.type === "function";
 }
