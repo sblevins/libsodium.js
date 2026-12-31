@@ -5,32 +5,30 @@
     {
       "name": "ciphertext",
       "type": "minsized_buf",
-      "min_length": "libsodium._crypto_box_sealbytes()"
+      "min_length": "crypto_box_SEALBYTES"
     },
     {
       "name": "publicKey",
       "type": "buf",
-      "length": "libsodium._crypto_box_publickeybytes()"
+      "length": "crypto_box_PUBLICKEYBYTES"
     },
     {
       "name": "privateKey",
       "type": "buf",
-      "length": "libsodium._crypto_box_secretkeybytes()"
+      "length": "crypto_box_SECRETKEYBYTES"
     }
   ],
   "outputs": [
     {
       "name": "plaintext",
       "type": "buf",
-      "length": "ciphertext_length - libsodium._crypto_box_sealbytes()"
+      "length": "ciphertext_length - crypto_box_SEALBYTES"
     }
   ],
   "target": "libsodium._crypto_box_seal_open(plaintext_address, ciphertext_address, ciphertext_length, 0, publicKey_address, privateKey_address) | 0",
-  "assert_retval": [
-    {
-      "condition": "=== 0",
-      "or_else_throw": "incorrect key pair for the given ciphertext"
-    }
-  ],
-  "return": "_format_output(plaintext, outputFormat)"
+  "assert_retval": {
+    "condition": "=== 0",
+    "or_else_throw": "incorrect key pair for the given ciphertext"
+  },
+  "return": "plaintext.to_Uint8Array()"
 }

@@ -3,15 +3,12 @@ export interface SymbolInput {
 	type: string;
 	length?: string;
 	min_length?: string;
-	size?: string;
 }
 
 export interface SymbolOutput {
 	name: string;
 	type: string;
-	length?: string;
-	min_length?: string;
-	size?: string;
+	length: string;
 }
 
 export interface AssertRetval {
@@ -22,28 +19,15 @@ export interface AssertRetval {
 export interface FunctionSymbol {
 	name: string;
 	type: "function";
-	inputs?: SymbolInput[];
-	outputs?: SymbolOutput[];
-	target?: string;
-	return?: string;
-	noOutputFormat?: boolean;
-	assert_retval?: AssertRetval[];
+	inputs: SymbolInput[];
+	outputs: [SymbolOutput];
+	target: string;
+	return: string;
+	assert_retval: AssertRetval;
 }
 
-export interface ConstantSymbol {
-	name: string;
-	type: "constant";
-}
-
-export type LibsodiumSymbol = FunctionSymbol | ConstantSymbol;
-
-export interface Constant {
-	name: string;
-	type: "uint" | "string";
-}
-
-export function isFunctionSymbol(
-	symbol: LibsodiumSymbol,
-): symbol is FunctionSymbol {
+export function isFunctionSymbol(symbol: {
+	type: string;
+}): symbol is FunctionSymbol {
 	return symbol.type === "function";
 }

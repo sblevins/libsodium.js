@@ -9,22 +9,20 @@
     {
       "name": "publicKey",
       "type": "buf",
-      "length": "libsodium._crypto_box_publickeybytes()"
+      "length": "crypto_box_PUBLICKEYBYTES"
     }
   ],
   "outputs": [
     {
       "name": "ciphertext",
       "type": "buf",
-      "length": "message_length + libsodium._crypto_box_sealbytes()"
+      "length": "message_length + crypto_box_SEALBYTES"
     }
   ],
   "target": "libsodium._crypto_box_seal(ciphertext_address, message_address, message_length, 0, publicKey_address) | 0",
-  "assert_retval": [
-    {
-      "condition": "=== 0",
-      "or_else_throw": "invalid usage"
-    }
-  ],
-  "return": "_format_output(ciphertext, outputFormat)"
+  "assert_retval": {
+    "condition": "=== 0",
+    "or_else_throw": "invalid usage"
+  },
+  "return": "ciphertext.to_Uint8Array()"
 }
