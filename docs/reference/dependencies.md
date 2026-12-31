@@ -80,20 +80,22 @@ Shortens the two JavaScript files.
 - **Published package against its source:** all 11 packages have valid npm registry signatures; none has a provenance attestation.
   Every file of the terser package is identical to tag `v5.51.4` (commit `bd270d079070403e398df8a3b6652de0ed4dcc20`), apart from `dist/bundle.min.js`, which is built.
   That built file was checked by its result: terser run from the tagged source writes the same bytes for both of this fork's modules.
-  The 10 packages it pulls in were not compared with their sources.
+  Each of the 10 packages it pulls in was compared with its source at the release tag, as the table shows, and every file that can run matches.
 
-| Package | Version |
-| --- | --- |
-| `@jridgewell/gen-mapping` | 0.3.13 |
-| `@jridgewell/resolve-uri` | 3.1.3 |
-| `@jridgewell/source-map` | 0.3.11 |
-| `@jridgewell/sourcemap-codec` | 1.6.0 |
-| `@jridgewell/trace-mapping` | 0.3.31 |
-| `acorn` | 8.19.2 |
-| `buffer-from` | 1.1.2 |
-| `commander` | 2.20.3 |
-| `source-map` | 0.6.1 |
-| `source-map-support` | 0.5.21 |
+| Package | Version | Compared with its tagged source |
+| --- | --- | --- |
+| `@jridgewell/gen-mapping` | 0.3.13 | Sources identical; built files rebuilt byte for byte with esbuild 0.25.5 |
+| `@jridgewell/resolve-uri` | 3.1.3 | Built files rebuilt byte for byte from the project's own lockfile |
+| `@jridgewell/source-map` | 0.3.11 | Sources identical; built files rebuilt byte for byte with esbuild 0.25.5 |
+| `@jridgewell/sourcemap-codec` | 1.6.0 | Sources identical; built files rebuilt byte for byte with esbuild 0.25.5 |
+| `@jridgewell/trace-mapping` | 0.3.31 | Sources identical; built files rebuilt byte for byte with esbuild 0.25.5 |
+| `acorn` | 8.19.2 | Built files rebuilt byte for byte with rollup 4.60.1 and buble 0.20.0 |
+| `buffer-from` | 1.1.2 | Every file identical |
+| `commander` | 2.20.3 | Every file identical |
+| `source-map` | 0.6.1 | Every file identical |
+| `source-map-support` | 0.5.21 | Every file identical |
+
+The type declarations of the four `@jridgewell` packages built with esbuild were not rebuilt; they never run.
 
 | Criterion | Score | Evidence |
 | --- | --- | --- |
