@@ -1,0 +1,46 @@
+name: Build and test
+
+on:
+  pull_request:
+  push:
+    branches: [sealed-box]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: build-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  build:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          submodules: true
+          persist-credentials: false
+
+      - name: Install bun 1.4.5
+        env:
+          BUN_ZIP_SHA256: 94559b3b528995a49452f9f2404cec74f2efd7d06e0a000a8cd214b02c3666eb
+        run: |
+          curl --fail --silent --show-error --location --output "$RUNNER_TEMP/bun.zip" \
+            https://github.com/oven-sh/bun/releases/download/bun-v1.4.5/bun-linux-x64.zip
+          echo "$BUN_ZIP_SHA256  $RUNNER_TEMP/bun.zip" | sha256sum --check --strict
+          unzip -q "$RUNNER_TEMP/bun.zip" -d "$RUNNER_TEMP"
+          echo "$RUNNER_TEMP/bun-linux-x64" >> "$GITHUB_PATH"
+
+      - name: Build twice and compare with each other and with dist
+        run: make verify
+
+      - name: Test the wrapper in bun
+        run: make test
+
+      - name: Test the wrapper in Node.js
+        run: make test-node
+
+      - name: Run libsodium's own tests
+        run: make test-core
